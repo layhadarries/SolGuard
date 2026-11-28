@@ -34,6 +34,8 @@ jobs:
         run: pnpm --filter @solguard/web exec playwright install --with-deps chromium
       - name: Run mock-wallet browser regression
         run: pnpm --filter @solguard/web browser:sg01
+      - name: Run homepage navigation regression
+        run: pnpm --filter @solguard/web exec node tests/browser-home.cjs
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
