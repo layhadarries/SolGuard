@@ -204,16 +204,9 @@ export function TransferApp() {
       <LiquidBackdrop />
       <header>
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-          </span>
-          <div className="brand-text">
-            <h1>SolGuard</h1>
-            <p className="brand-subtitle">Intent-aware transaction firewall</p>
-          </div>
+          <h1 className="brand-logo">
+            <img src="/solguard-logo.png" alt="SolGuard" width="2172" height="724" />
+          </h1>
           <span className="badge">Solana Devnet only</span>
         </div>
 
