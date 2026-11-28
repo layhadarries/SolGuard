@@ -1,29 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { ThemeSwitch } from "./WorkspaceVisuals";
 import { LiquidBackdrop } from "./LiquidBackdrop";
 
 export function HomePage() {
-  const [dark, setDark] = useState(true);
   const [attack, setAttack] = useState(false);
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("solguard_theme");
-      if (saved === "dark" || saved === "light") { setDark(saved === "dark"); return; }
-      setDark(!matchMedia("(prefers-color-scheme: light)").matches);
-    } catch { /* Optional preference. */ }
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-    try { localStorage.setItem("solguard_theme", dark ? "dark" : "light"); } catch { /* Optional preference. */ }
-  }, [dark]);
   return (
     <main className="home-page">
       <LiquidBackdrop />
       <header className="home-nav">
         <a className="home-logo" href="/home" aria-label="SolGuard home"><img src="/solguard-logo.png" alt="SolGuard" width="2172" height="724" /></a>
         <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#scope">Our approach</a><a href="https://github.com/layhadarries/SolGuard" target="_blank" rel="noreferrer">GitHub</a></nav>
-        <div className="home-nav-actions"><button className="home-theme" type="button" aria-label={`Switch to ${dark ? "light" : "dark"} theme`} onClick={() => setDark(!dark)}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">{dark ? <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></> : <path d="M20 15.5A8.5 8.5 0 0 1 8.5 4a8.5 8.5 0 1 0 11.5 11.5Z"/>}</svg></button><a className="home-button home-button-small" href="/">Launch app</a></div>
+        <div className="home-nav-actions"><ThemeSwitch /><a className="home-button home-button-small" href="/">Launch app</a></div>
       </header>
 
       <section className="home-hero" aria-labelledby="home-title">
@@ -46,8 +35,11 @@ export function HomePage() {
               <div className="home-demo-recipient"><span>To</span><code>Intended recipient</code><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></div>
               <div className="home-demo-divider"><span>TRANSACTION INSTRUCTIONS</span></div>
               <div className="home-demo-instruction"><span className="home-instruction-number">01</span><div><strong>Transfer 0.01 SOL</strong><span>To your intended recipient</span></div><span className="home-check" aria-label="Matches">✓</span></div>
-              {attack && <div className="home-demo-instruction home-extra"><span className="home-instruction-number">02</span><div><strong>Transfer 0.50 SOL</strong><span>To a different recipient</span></div><span aria-label="Unexpected">!</span></div>}
-              <div className={`home-demo-verdict ${attack ? "is-blocked" : "is-matching"}`} role="status"><span className="home-verdict-icon">{attack ? "×" : "✓"}</span><div><strong>{attack ? "That wasn’t part of the plan." : "Exactly what you intended."}</strong><span>{attack ? "BLOCK · Unexpected extra transfer" : "PASS · Payment matches the example intent"}</span></div></div>
+              <div className={`home-demo-instruction home-extra${attack ? "" : " home-example-hidden"}`} aria-hidden={!attack}><span className="home-instruction-number">02</span><div><strong>Transfer 0.50 SOL</strong><span>To a different recipient</span></div><span aria-label="Unexpected">!</span></div>
+              <div className="home-verdict-slot" role="status">
+                <div className={`home-demo-verdict is-matching${attack ? " home-example-hidden" : ""}`} aria-hidden={attack}><span className="home-verdict-icon">✓</span><div><strong>Exactly what you intended.</strong><span>PASS · Payment matches the example intent</span></div></div>
+                <div className={`home-demo-verdict is-blocked${attack ? "" : " home-example-hidden"}`} aria-hidden={!attack}><span className="home-verdict-icon">×</span><div><strong>That wasn’t part of the plan.</strong><span>BLOCK · Unexpected extra transfer</span></div></div>
+              </div>
             </div>
             <div className="home-demo-bottom"><span>Illustrative example · no live verification</span><span aria-hidden="true">◇</span></div>
           </section>
