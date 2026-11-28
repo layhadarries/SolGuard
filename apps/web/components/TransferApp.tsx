@@ -11,7 +11,7 @@ import { browserStorage, clearReceipt, loadReceipt, saveReceipt } from "../lib/c
 import { findWallet, type WalletProvider } from "../lib/client/wallet";
 import { Analyzer } from "./Analyzer";
 import { LiquidBackdrop } from "./LiquidBackdrop";
-import { CursorAtmosphere } from "./WorkspaceVisuals";
+import { CursorAtmosphere, ThemeSwitch } from "./WorkspaceVisuals";
 
 type Step =
   | { name: "ask"; note?: string }
@@ -44,7 +44,6 @@ export function TransferApp() {
   const [error, setError] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
   const [now, setNow] = useState(0);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
   // Bumped on every reset, so that late results from an abandoned request are ignored.
   const generation = useRef(0);
   const [submission, setSubmission] = useState<Submission>();
@@ -82,30 +81,6 @@ export function TransferApp() {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [step]);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("solguard_theme");
-      if (saved === "light" || saved === "dark") {
-        setTheme(saved);
-        return;
-      }
-      if (window.matchMedia?.("(prefers-color-scheme: light)").matches) {
-        setTheme("light");
-      }
-    } catch {
-      // Ignore storage access errors in restricted environments.
-    }
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try {
-      window.localStorage.setItem("solguard_theme", theme);
-    } catch {
-      // Ignore storage access errors in restricted environments.
-    }
-  }, [theme]);
 
   async function run<T>(label: string, work: (isCurrent: () => boolean) => Promise<T>, then: (result: T) => void) {
     const current = ++generation.current;
@@ -213,15 +188,7 @@ export function TransferApp() {
         </div>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="btn-secondary theme-toggle"
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
-          >
-            <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
-            <span>{theme === "dark" ? "Light" : "Dark"}</span>
-          </button>
+          <ThemeSwitch />
 
           {address ? (
             <span className="wallet-pill">

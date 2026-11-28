@@ -28,3 +28,19 @@
 
 /* Keep decorative orbit strokes outside the viewport from creating page scroll. */
 .home-page{overflow-x:clip}
+
+/* One theme control and the same color-only transition on both routes. */
+.theme-switch{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--muted)}
+.theme-switch .theme-icon{width:19px;height:19px}.theme-switch:hover{background:var(--sub);color:var(--text);border-color:var(--accent)}
+.liquid-stage,:root[data-theme=light] .liquid-stage{background:var(--bg)}
+.liquid-stage::before,.liquid-stage::after{content:"";position:absolute;inset:0;pointer-events:none}
+.liquid-stage::before{background:radial-gradient(ellipse at 24% 16%,#30234c,transparent 55%),radial-gradient(ellipse at 80% 66%,#302449,transparent 55%);opacity:1}
+.liquid-stage::after{background:radial-gradient(ellipse at 20% 15%,#e4dbf4,transparent 60%),radial-gradient(ellipse at 80% 80%,#d9d9f4,transparent 60%);opacity:0;z-index:-1}
+.liquid-stage::before{z-index:-1}.liquid-stage{isolation:isolate}
+:root[data-theme=light] .liquid-stage::before{opacity:0}:root[data-theme=light] .liquid-stage::after{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-theme-transition] body,:root[data-theme-transition] .app-shell *,:root[data-theme-transition] .home-page *{transition-property:color,background-color,border-color,box-shadow,filter;transition-duration:220ms;transition-timing-function:ease-in-out}
+  :root[data-theme-transition] .liquid-stage::before,:root[data-theme-transition] .liquid-stage::after,:root[data-theme-transition] .liquid-blob{transition:opacity 220ms ease-in-out}
+}
+/* Reserve the illustrative instruction and both verdicts without exposing inactive content. */
+.home-demo,.home-demo:hover{transform:none;transition:none}.home-extra{animation:none}.home-example-hidden{visibility:hidden}.home-verdict-slot{display:grid}.home-verdict-slot>.home-demo-verdict{grid-area:1/1;margin-top:20px}
