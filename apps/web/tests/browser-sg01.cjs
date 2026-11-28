@@ -60,8 +60,8 @@ async function waitForServer() {
   throw new Error("Production app did not start");
 }
 
-async function runScenario(browser, name, submitReply) {
-  const page = await browser.newPage();
+async function runScenario(browser, name, submitReply, verdict = "PASS", viewport) {
+  const page = await browser.newPage({ viewport });
   let submitCalls = 0;
   const wire = unsignedWire();
   const messageBase64 = Buffer.from(
@@ -127,7 +127,7 @@ async function runScenario(browser, name, submitReply) {
       report: {
         intentId: cardId,
         messageHash: "h",
-        verdict: "PASS",
+        verdict,
         findings: [],
         decodedInstructions: [],
         simulation: null,
@@ -138,12 +138,13 @@ async function runScenario(browser, name, submitReply) {
       },
     });
     if (path === "explain") return json(route, {
-      verdict: "PASS",
-      headline: "The transfer is ready.",
+      verdict,
+      headline: verdict === "BLOCK" ? "This transfer is blocked." : verdict === "WARN" ? "Review the warning before signing." : "The transfer is ready.",
       points: [],
       balanceChanges: [],
       feeSol: "0.000005",
     });
+    if (path === "acknowledge") return json(route, { ok: true });
     if (path === "handoff") return json(route, { wire });
     if (path === "submit") {
       submitCalls += 1;
@@ -158,6 +159,26 @@ async function runScenario(browser, name, submitReply) {
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "These details are correct" }).waitFor();
   await page.getByRole("button", { name: "These details are correct" }).click();
+  await page.getByRole("heading", { name: `3. Security check: ${verdict}` }).waitFor();
+  if (await page.getByRole("textbox", { name: "Transfer request" }).count()) throw new Error("Review retained request form");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Review layout overflows");
+  const disclosure = page.locator("details.security-details");
+  if (await disclosure.getAttribute("open") !== null) throw new Error("Technical evidence should start collapsed");
+  await page.getByText("View security details", { exact: true }).click();
+  await page.getByText("Message hash", { exact: true }).waitFor();
+  if (verdict === "BLOCK") {
+    if (await page.getByRole("button", { name: "Sign with wallet" }).count()) throw new Error("BLOCK exposed signing");
+    if (submitCalls !== 0) throw new Error("BLOCK submitted a transaction");
+    await page.getByRole("button", { name: "Start again" }).click();
+    if (await page.getByText("Message hash", { exact: true }).count()) throw new Error("Reset retained stale evidence");
+    await page.close();
+    console.log(`${name}: pass (signing unavailable)`);
+    return;
+  }
+  if (verdict === "WARN") {
+    if (!(await page.getByRole("button", { name: "Sign with wallet" }).isDisabled())) throw new Error("WARN did not require acknowledgement");
+    await page.getByRole("checkbox", { name: "I have read the warning and want to continue" }).check();
+  }
   await page.getByRole("button", { name: "Sign with wallet" }).waitFor();
   await page.getByRole("button", { name: "Sign with wallet" }).click();
 
@@ -192,7 +213,7 @@ async function runScenario(browser, name, submitReply) {
 }
 
 (async () => {
-  const server = spawn("./node_modules/.bin/next", ["start", "-p", "3100"], {
+  const server = spawn("./node_modules/.bin/next", ["start", "--hostname", "127.0.0.1", "-p", "3100"], {
     cwd: process.cwd(),
     env: { ...process.env, APP_ORIGIN: origin, NODE_ENV: "production" },
     stdio: ["ignore", "pipe", "pipe"],
@@ -207,6 +228,33 @@ async function runScenario(browser, name, submitReply) {
     await runScenario(browser, "empty response", {});
     await runScenario(browser, "mismatched receipt", { signature: bs58.encode(new Uint8Array(64).fill(7)) });
     await runScenario(browser, "matching receipt", { signature: mockSignature });
+    await runScenario(browser, "warning acknowledgement", { signature: mockSignature }, "WARN");
+    await runScenario(browser, "blocked transaction", undefined, "BLOCK");
+    await runScenario(browser, "mobile review", { signature: mockSignature }, "PASS", { width: 375, height: 900 });
+    const page = await browser.newPage({ viewport: { width: 375, height: 900 }, reducedMotion: "reduce" });
+    await page.goto(origin, { waitUntil: "networkidle" });
+    const currentTheme = await page.locator("html").getAttribute("data-theme");
+    await page.getByRole("button", { name: /Switch to .* theme/ }).click();
+    const selectedTheme = await page.locator("html").getAttribute("data-theme");
+    if (currentTheme === selectedTheme) throw new Error("Theme did not change");
+    await page.reload({ waitUntil: "networkidle" });
+    if (await page.locator("html").getAttribute("data-theme") !== selectedTheme) throw new Error("Theme preference was not retained");
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("Mobile layout overflows");
+    if (await page.locator(".app-shell [style]").count()) throw new Error("CSP-incompatible inline style found");
+    if (await page.locator(".cursor-atmosphere").isVisible()) throw new Error("Reduced-motion preference ignored");
+    await page.close();
+    console.log("mobile, theme persistence, reduced motion and CSP styling: pass");
+    const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: "no-preference" });
+    await desktop.goto(origin, { waitUntil: "networkidle" });
+    await desktop.mouse.move(600, 250);
+    await desktop.waitForFunction(() => {
+      const canvas = document.querySelector("canvas");
+      const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      return data.some((value, index) => index % 4 === 3 && value > 0);
+    });
+    if (await desktop.locator(".app-shell [style]").count()) throw new Error("Cursor introduced inline styling");
+    await desktop.close();
+    console.log("cursor atmosphere renders without inline styles: pass");
   } finally {
     if (browser) await browser.close();
     server.kill("SIGTERM");
