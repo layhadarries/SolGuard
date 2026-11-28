@@ -54,8 +54,8 @@ export function Analyzer({ api, address, onSessionEnd }: { api: Api; address: st
   }
 
   return (
-    <details className="card analyzer">
-      <summary>Check a transaction from another app</summary>
+    <section className="card analyzer">
+      <h2>Check a transaction from another app</h2>
       <p className="note">
         Say what you meant to send, paste the unsigned transaction, and SolGuard compares the two. It does not sign or
         send anything.
@@ -121,6 +121,6 @@ export function Analyzer({ api, address, onSessionEnd }: { api: Api; address: st
           )}
         </section>
       )}
-    </details>
+    </section>
   );
 }
