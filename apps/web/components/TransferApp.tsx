@@ -11,6 +11,7 @@ import { browserStorage, clearReceipt, loadReceipt, saveReceipt } from "../lib/c
 import { findWallet, type WalletProvider } from "../lib/client/wallet";
 import { Analyzer } from "./Analyzer";
 import { LiquidBackdrop } from "./LiquidBackdrop";
+import { CursorAtmosphere } from "./WorkspaceVisuals";
 
 type Step =
   | { name: "ask"; note?: string }
@@ -202,6 +203,7 @@ export function TransferApp() {
   return (
     <main className="app-shell">
       <LiquidBackdrop />
+      <CursorAtmosphere />
       <header>
         <div className="brand">
           <h1 className="brand-logo">
@@ -214,7 +216,7 @@ export function TransferApp() {
           <button
             type="button"
             className="btn-secondary theme-toggle"
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
             onClick={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
           >
             <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
@@ -250,6 +252,7 @@ export function TransferApp() {
         <span className={step.name === "confirm" ? "active" : ""}>2 · Confirm</span>
         <span className={step.name === "review" ? "active" : ""}>3 · Verify & sign</span>
       </div>
+      {step.name === "ask" && (
       <section className="card request-card">
         <h2>What would you like to send?</h2>
         <p className="description">Enter the amount and recipient. You’ll confirm the details before verification.</p>
@@ -289,6 +292,7 @@ export function TransferApp() {
         </div>
         {step.name === "ask" && step.note && <p className="note" role="status">{step.note}</p>}
       </section>
+      )}
 
       {(step.name === "confirm" || step.name === "review") && (
         <section className="card">
@@ -341,6 +345,19 @@ export function TransferApp() {
             </>
           )}
           {step.review.explanation.feeSol && <p className="fee-line">Network fee: <code>{step.review.explanation.feeSol} SOL</code></p>}
+          <details className="security-details" key={step.review.id}>
+            <summary>View security details</summary>
+            <dl>
+              <dt>Message hash</dt><dd><code>{step.review.report.messageHash}</code></dd>
+              <dt>Engine version</dt><dd>{step.review.report.engineVersion}</dd>
+              <dt>Checked slot</dt><dd>{step.review.report.checkedAtSlot ?? "Unavailable"}</dd>
+              <dt>Fee (lamports)</dt><dd>{step.review.report.feeLamports ?? "Unavailable"}</dd>
+            </dl>
+            <p className="section-label">Decoded instructions</p>
+            <pre>{JSON.stringify(step.review.report.decodedInstructions, null, 2)}</pre>
+            <p className="section-label">Simulation evidence</p>
+            <pre>{JSON.stringify(step.review.report.simulation, null, 2)}</pre>
+          </details>
           {step.review.explanation.verdict === "WARN" && (
             <p className="ack-box">
               <label>

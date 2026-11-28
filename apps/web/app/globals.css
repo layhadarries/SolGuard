@@ -11,3 +11,10 @@
 :root[data-theme=light] .brand-logo img{filter:none}
 .brand{min-width:0}
 @media(max-width:640px){.brand h1.brand-logo{width:174px;height:42px}.app-shell>header{flex-wrap:wrap}}
+
+/* Retain the production browser contract for optional evidence and pointer effects. */
+.security-details{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:.875rem;min-width:0}
+.security-details summary{cursor:pointer;color:var(--accent);font-weight:550}
+.security-details pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:.8125rem;background:var(--sub);padding:12px;border-radius:9px}
+.cursor-atmosphere{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){.cursor-atmosphere{display:none}}
