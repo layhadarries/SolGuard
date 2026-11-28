@@ -10,6 +10,7 @@ import { lamportsToSol } from "../lib/client/format";
 import { browserStorage, clearReceipt, loadReceipt, saveReceipt } from "../lib/client/receipts";
 import { findWallet, type WalletProvider } from "../lib/client/wallet";
 import { Analyzer } from "./Analyzer";
+import { LiquidBackdrop } from "./LiquidBackdrop";
 
 type Step =
   | { name: "ask"; note?: string }
@@ -32,6 +33,7 @@ const SUBMISSION_TITLE: Record<Submission["state"], string> = {
 };
 
 export function TransferApp() {
+  const [mode, setMode] = useState<"transfer" | "analyze">("transfer");
   const api = useMemo(() => createApi(), []);
   const [wallet, setWallet] = useState<WalletProvider>();
   const [address, setAddress] = useState<string>();
@@ -199,6 +201,7 @@ export function TransferApp() {
 
   return (
     <main className="app-shell">
+      <LiquidBackdrop />
       <header>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
@@ -237,12 +240,32 @@ export function TransferApp() {
         </div>
       </header>
 
-      <section className="card">
-        <h2>1. Say what you want to send</h2>
+      <div className="product-content">
+      <section className="intro" aria-labelledby="product-heading">
+        <p className="eyebrow">Intent-aware transaction firewall</p>
+        <h2 id="product-heading">Sign with confidence.</h2>
+        <p>Check the payment you intend against the transaction you sign.</p>
+      </section>
+      <div className="workspace">
+      <div className="workspace-tabs" role="tablist" aria-label="Transaction workflow">
+        <button type="button" role="tab" id="transfer-tab" aria-controls="transfer-panel" aria-selected={mode === "transfer"} disabled={!!busy} onClick={() => setMode("transfer")}>Send SOL</button>
+        <button type="button" role="tab" id="analyze-tab" aria-controls="analyze-panel" aria-selected={mode === "analyze"} disabled={!!busy} onClick={() => setMode("analyze")}>Analyze transaction</button>
+      </div>
+      <div id="transfer-panel" role="tabpanel" aria-labelledby="transfer-tab" hidden={mode !== "transfer"}>
+      <div className="flow-steps" aria-label="Transfer progress">
+        <span className={step.name === "ask" ? "active" : ""}>1 · Request</span>
+        <span className={step.name === "confirm" ? "active" : ""}>2 · Confirm</span>
+        <span className={step.name === "review" ? "active" : ""}>3 · Verify & sign</span>
+      </div>
+      <section className="card request-card">
+        <h2>What would you like to send?</h2>
+        <p className="description">Enter the amount and recipient. You’ll confirm the details before verification.</p>
+        <label className="field-label" htmlFor="transfer-request">Transfer request <span>SOL only</span></label>
         <textarea
+          id="transfer-request"
           aria-label="Transfer request"
           maxLength={500}
-          placeholder="send 0.1 SOL to <address>"
+          placeholder="send 0.01 SOL to <address>"
           value={message}
           readOnly={!!busy && step.name === "ask"}
           onChange={(event) => {
@@ -250,6 +273,7 @@ export function TransferApp() {
             if (step.name !== "ask") reset("The request changed.");
           }}
         />
+        <p className="input-hint">Use the full Solana address. Devnet test funds only.</p>
         <div className="actions">
           <button
             className="btn-primary"
@@ -347,6 +371,7 @@ export function TransferApp() {
         </section>
       )}
 
+      </div>
       {expired && <p className="status-banner expired" role="status">Time ran out. Start again.</p>}
 
       {submission && (
@@ -377,6 +402,8 @@ export function TransferApp() {
       {busy && <p className="status-banner busy" role="status">{busy}…</p>}
       {error && <section className="card error" role="alert">{error}</section>}
 
+      <div id="analyze-panel" role="tabpanel" aria-labelledby="analyze-tab" hidden={mode !== "analyze"}>
+      {!address && <section className="card"><h2>Inspect an unsigned transaction</h2><p className="note">Connect your wallet to authenticate and compare a transaction with your intended payment. Analysis never signs or submits a transaction.</p></section>}
       {/* Keyed by wallet, so that one wallet's input and results are never shown to another. */}
       {address && (
         <Analyzer
@@ -390,6 +417,10 @@ export function TransferApp() {
           }}
         />
       )}
+      </div>
+      </div>
+      <footer className="fineprint"><span>Legacy SOL transfers · Devnet only</span><span>A PASS reflects checks at the observed state, not a safety guarantee.</span></footer>
+      </div>
     </main>
   );
 }
