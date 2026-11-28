@@ -20,7 +20,7 @@ const origin = "http://127.0.0.1:3104";
       const page = await browser.newPage({ viewport, colorScheme: "light" });
       await page.goto(origin + "/home", { waitUntil: "networkidle" });
       await page.getByRole("heading", { name: /Your intent/ }).waitFor();
-      const stableLayout = async () => Promise.all([".home-hero-copy", ".home-demo", ".home-demo-verdict.is-matching", ".home-scenario", ".home-demo-caption"].map(selector => page.locator(selector).evaluate(el => { const { x, y, width, height } = el.getBoundingClientRect(); return { x, y, width, height }; })));
+      const stableLayout = async () => Promise.all([".home-hero-copy", ".home-demo", ".home-demo-verdict.is-matching", ".home-scenario", ".home-demo-caption"].map(selector => page.locator(selector).evaluate(el => { const { x, y, width, height } = el.getBoundingClientRect(); return { x: x + window.scrollX, y: y + window.scrollY, width, height }; })));
       const before = await stableLayout();
       await page.getByRole("button", { name: "Hidden transfer", exact: true }).click();
       await page.getByText("BLOCK · Unexpected extra transfer", { exact: true }).waitFor();
